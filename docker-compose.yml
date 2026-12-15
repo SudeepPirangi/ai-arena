@@ -19,13 +19,13 @@ services:
       # start_period: 30s
 
   api:
-    build: ../bns-rag-server
+    build: ./services/bns-rag-server
     container_name: bns_rag_api_server
     restart: always
     ports:
-      - "3000:3000"
+      - "3001:3001"
     env_file:
-      - ../bns-rag-server/.env
+      - ./services/bns-rag-server/.env
     environment:
       DATABASE_URL: postgresql://raguser:ragpassword@db:5432/ragdb
     depends_on:

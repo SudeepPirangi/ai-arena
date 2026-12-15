@@ -3,7 +3,7 @@ import { createBrowserRouter } from "react-router";
 import { Layout } from "../layout";
 import { BNSChat, Home } from "../features";
 
-export const RouteContants = {
+export const RouteConstants = {
   ROOT: '/',
   BNS_RAG: 'bns-rag-chatbot'
 }
@@ -14,11 +14,11 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        path: RouteContants.ROOT,
+        path: RouteConstants.ROOT,
         Component: Home,
       },
       {
-        path: RouteContants.BNS_RAG,
+        path: RouteConstants.BNS_RAG,
         children: [
           {
             index: true,

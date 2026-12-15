@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { type SourceCitation, type ChatMessage } from "../types";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+  import.meta.env.VITE_BNS_NODE_RAG_API_URL || "http://localhost:3001/api";
 
 export function useRagStream() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
