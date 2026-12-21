@@ -2,7 +2,7 @@ services:
   db:
     image: pgvector/pgvector:pg19-trixie
     container_name: rag_pgvector_db
-    restart: always
+    # restart: always
     environment:
       POSTGRES_USER: raguser
       POSTGRES_PASSWORD: ragpassword
