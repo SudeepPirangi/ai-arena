@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class IngestResponse(BaseModel):
@@ -35,3 +35,9 @@ class DeleteAllDocumentsResponse(BaseModel):
     status: str
     chunks_deleted: int
     collection: str
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(
+        ..., min_length=2, max_length=1000, description="User question for CRAG"
+    )

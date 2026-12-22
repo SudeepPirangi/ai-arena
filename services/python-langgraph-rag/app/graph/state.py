@@ -1,6 +1,6 @@
 from typing import TypedDict
 
-from Langchain_core.documents import Document
+from langchain_core.documents import Document
 
 
 class GraphState(TypedDict):

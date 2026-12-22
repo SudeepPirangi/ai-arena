@@ -2,12 +2,13 @@ import logging
 
 from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.config import settings
-from app.constants import RATE_LIMIT_INGEST, RATE_LIMIT_READ
+from app.constants import RATE_LIMIT_INGEST, RATE_LIMIT_QUERY, RATE_LIMIT_READ
 from app.ingestion import (
     delete_all_documents,
     delete_document_by_source,
@@ -20,7 +21,9 @@ from app.schemas import (
     DeleteDocumentResponse,
     DocumentListResponse,
     IngestResponse,
+    QueryRequest,
 )
+from app.streaming import stream_crag_events
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -28,6 +31,8 @@ logger = logging.getLogger(__name__)
 limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(title="AI Arena - Corrective RAG Service", version="0.1.0")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(RequestMonitoringMiddleware)
 app.add_middleware(
@@ -137,6 +142,21 @@ async def remove_all_documents():
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to delete all documents.",
         ) from exc
+
+
+@api_router.post("/chat/stream")
+@limiter.limit(RATE_LIMIT_QUERY)
+async def chat_stream(request: Request, payload: QueryRequest):
+    return StreamingResponse(
+        stream_crag_events(payload.question),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            # Prevents Nginx / reverse proxies from buffering SSE chunks
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 app.include_router(api_router)
