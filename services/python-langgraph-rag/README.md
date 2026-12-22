@@ -1,4 +1,8 @@
-# Python LangGraph RAG
+# Python LangGraph CorrectiveRAG
+
+## Architecture
+
+![Agentic Corrective RAG Architecture](image.png)
 
 ## How to run?
 

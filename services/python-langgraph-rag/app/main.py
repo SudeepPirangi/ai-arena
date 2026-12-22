@@ -1,15 +1,20 @@
 import logging
 
-from fastapi import APIRouter, FastAPI, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from app.config import settings
+from app.constants import RATE_LIMIT_INGEST, RATE_LIMIT_READ
 from app.ingestion import (
     delete_all_documents,
     delete_document_by_source,
     ingest_pdf,
     list_ingested_documents,
 )
+from app.monitoring import RequestMonitoringMiddleware
 from app.schemas import (
     DeleteAllDocumentsResponse,
     DeleteDocumentResponse,
@@ -20,8 +25,11 @@ from app.schemas import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="AI Arena - CRAG Service", version="0.1.0")
+limiter = Limiter(key_func=get_remote_address)
 
+app = FastAPI(title="AI Arena - Corrective RAG Service", version="0.1.0")
+
+app.add_middleware(RequestMonitoringMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -46,7 +54,8 @@ async def health_check():
     response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def upload_pdf(file: UploadFile = File(...)):
+@limiter.limit(RATE_LIMIT_INGEST)
+async def upload_pdf(request: Request, file: UploadFile = File(...)):
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -71,7 +80,8 @@ async def upload_pdf(file: UploadFile = File(...)):
 
 
 @api_router.get("/documents", response_model=DocumentListResponse)
-async def get_documents():
+@limiter.limit(RATE_LIMIT_READ)
+async def get_documents(request: Request):
     try:
         docs = await list_ingested_documents()
         return {
